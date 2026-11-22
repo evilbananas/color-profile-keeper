@@ -217,10 +217,10 @@
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="300" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Text="SDR profile" VerticalAlignment="Center" />
+                                            <TextBlock Text="SDR Profile" VerticalAlignment="Center" />
                                             <ComboBox Grid.Column="1" Tag="Sdr" Style="{StaticResource ProfileBox}"
                                                       ItemsSource="{Binding SdrChoices}" SelectedItem="{Binding SdrSelected, Mode=OneWay}"
-                                                      SelectionChanged="Profile_SelectionChanged" AutomationProperties.Name="SDR profile" />
+                                                      SelectionChanged="Profile_SelectionChanged" AutomationProperties.Name="SDR Profile" />
                                         </Grid>
                                     </Border>
                                     <!-- Hidden on a connected monitor without HDR: the applier never uses this slot there. -->
@@ -230,10 +230,10 @@
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="300" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Text="HDR profile" VerticalAlignment="Center" />
+                                            <TextBlock Text="HDR Profile" VerticalAlignment="Center" />
                                             <ComboBox Grid.Column="1" Tag="Hdr" Style="{StaticResource ProfileBox}"
                                                       ItemsSource="{Binding HdrChoices}" SelectedItem="{Binding HdrSelected, Mode=OneWay}"
-                                                      SelectionChanged="Profile_SelectionChanged" AutomationProperties.Name="HDR profile" />
+                                                      SelectionChanged="Profile_SelectionChanged" AutomationProperties.Name="HDR Profile" />
                                         </Grid>
                                     </Border>
                                     <Border Style="{StaticResource SubRow}">
