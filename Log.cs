@@ -30,7 +30,16 @@ internal static class Log
     /// </summary>
     public static void ShowInExplorer()
     {
-        Write("Log shown in Explorer."); // also makes sure the file exists, so /select has something to select
+        // Make sure the file exists (it may have been deleted while the app runs), so /select has something to select.
+        lock (Gate)
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+                using (File.Open(FilePath, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite)) { }
+            }
+            catch { /* best effort; Explorer still opens */ }
+        }
         System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{FilePath}\"")?.Dispose();
     }
 }

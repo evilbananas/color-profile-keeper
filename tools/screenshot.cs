@@ -32,6 +32,9 @@ static class Program
     static void Main()
     {
         SetProcessDpiAwarenessContext(-4); // per-monitor v2, so window bounds and the screen copy agree
+        // The window's code logs (a WMI serial read, for one), so keep this run out of the real app's log.
+        App.GetType("ColorProfileKeeper.Log")!.GetProperty("FilePath", Any)!
+            .SetValue(null, Path.Combine(Path.GetTempPath(), "ColorProfileKeeper-screenshot.log"));
         Directory.CreateDirectory("docs");
 
         var app = new WpfApp { ShutdownMode = ShutdownMode.OnExplicitShutdown };
