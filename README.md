@@ -4,6 +4,11 @@ A Windows 11 tray app that keeps the SDR and HDR color profile you pick for each
 
 While Auto color management (ACM) is on for a monitor, its profiles are paused.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
+  <img alt="The settings window with three monitors" src="docs/screenshot-light.png" width="746">
+</picture>
+
 ## Install
 
 Run `ColorProfileKeeper-Setup-<version>.exe`. It installs the .NET Desktop Runtime if needed.

@@ -34,6 +34,15 @@ CI builds every push to `main` and every pull request.
 This writes `dist\ColorProfileKeeper-Setup-<version>.exe`. The installer doesn't include the .NET runtime. It
 downloads the .NET Desktop Runtime during setup if the PC doesn't have it.
 
+## Updating the screenshot
+
+```powershell
+dotnet run --file tools/screenshot.cs
+```
+
+This opens the settings window with made-up monitors and captures it in light and dark mode to
+`docs\screenshot-light.png` and `docs\screenshot-dark.png`. Keep the mouse away from the window while it runs.
+
 ## Releasing
 
 Commit everything on `main`, then run:
