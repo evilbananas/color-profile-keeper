@@ -28,6 +28,7 @@ internal static class ProfileApplier
     public static int Apply(AppSettings settings, bool force, string reason, ApplyReport? report = null)
     {
         int changed = 0;
+        int reapplied = 0, reappliedMonitors = 0; // forced writes of a profile that was already set, summed up in one line
         var live = Displays.Enumerate();
         var matches = settings.Match(live);
         var stillPaused = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -69,19 +70,26 @@ internal static class ProfileApplier
                     report?.Paused.Add(m.Label);
                 }
                 PausedForAcm[m.Id] = (cfg.SdrProfile, cfg.HdrProfile); // the latest choice, if changed while paused
-                changed += ApplyOne(m, ProfileKind.Sdr, null, force, $"{reason}, ACM on");
-                changed += ApplyOne(m, ProfileKind.Hdr, null, force, $"{reason}, ACM on");
+                changed += ApplyOne(m, ProfileKind.Sdr, null, force, $"{reason}, ACM on", ref reapplied);
+                changed += ApplyOne(m, ProfileKind.Hdr, null, force, $"{reason}, ACM on", ref reapplied);
                 continue;
             }
             if (PausedForAcm.Remove(m.Id)) Log.Write($"{m.Label}: ACM is off, so its profiles are restored.");
 
             // Leave the HDR slot alone on a monitor without HDR. Windows may report no default there, so every
             // pass would see a mismatch and write again, and each write retriggers the registry watcher.
-            int n = ApplyOne(m, ProfileKind.Sdr, cfg.SdrProfile, force, reason)
-                  + (m.HdrSupported ? ApplyOne(m, ProfileKind.Hdr, cfg.HdrProfile, force, reason) : 0);
+            int before = reapplied;
+            int n = ApplyOne(m, ProfileKind.Sdr, cfg.SdrProfile, force, reason, ref reapplied)
+                  + (m.HdrSupported ? ApplyOne(m, ProfileKind.Hdr, cfg.HdrProfile, force, reason, ref reapplied) : 0);
+            if (reapplied > before) reappliedMonitors++;
             if (n > 0) report?.Restored.Add(m.Label);
             changed += n;
         }
+
+        // One line per pass rather than one per profile: it still shows the pass ran (on wake, say) without
+        // filling the log with writes that changed nothing.
+        if (reapplied > 0)
+            Log.Write($"{Capitalize(reason)}: re-applied {reapplied} profile(s) on {reappliedMonitors} monitor(s).");
 
         // Forget monitors that were skipped this time (unplugged, off in Windows), so a pause after they come back
         // is reported again. Ones switched off or removed in the app were already handed back above.
@@ -98,11 +106,15 @@ internal static class ProfileApplier
     {
         Log.Write($"{m.Label}: no longer managed, so the profiles the ACM pause removed are put back.");
         string why = $"{reason}, handed back";
-        if (profiles.Sdr is not null) ApplyOne(m, ProfileKind.Sdr, profiles.Sdr, force: false, why);
-        if (profiles.Hdr is not null && m.HdrSupported) ApplyOne(m, ProfileKind.Hdr, profiles.Hdr, force: false, why);
+        int unused = 0; // not forced, so nothing is re-applied
+        if (profiles.Sdr is not null) ApplyOne(m, ProfileKind.Sdr, profiles.Sdr, force: false, why, ref unused);
+        if (profiles.Hdr is not null && m.HdrSupported) ApplyOne(m, ProfileKind.Hdr, profiles.Hdr, force: false, why, ref unused);
     }
 
-    private static int ApplyOne(MonitorInfo m, ProfileKind kind, string? wanted, bool force, string reason)
+    private static string Capitalize(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
+
+    /// <param name="reapplied">Counts a forced write of a profile that was already the default; such writes aren't logged one by one.</param>
+    private static int ApplyOne(MonitorInfo m, ProfileKind kind, string? wanted, bool force, string reason, ref int reapplied)
     {
         string? current = Displays.GetDefaultProfile(m, kind);
 
@@ -132,9 +144,12 @@ internal static class ProfileApplier
         }
 
         string? error = Displays.SetDefaultProfile(m, kind, wanted);
-        Log.Write(error is null
-            ? $"{m.Label} {kind}: {current ?? "(none)"} -> {wanted}  ({reason}{(same ? ", re-applied" : "")})"
-            : $"{m.Label} {kind}: setting {wanted} failed, {error}  ({reason})");
+        if (error is not null)
+            Log.Write($"{m.Label} {kind}: setting {wanted} failed, {error}  ({reason})");
+        else if (same)
+            reapplied++;
+        else
+            Log.Write($"{m.Label} {kind}: {current ?? "(none)"} -> {wanted}  ({reason})");
         return error is null && !same ? 1 : 0;
     }
 
