@@ -8,7 +8,7 @@ While Auto color management (ACM) is on for a monitor, its profiles are paused.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
-  <img alt="The settings window with three monitors" src="docs/screenshot-light.png" width="746">
+  <img alt="The settings window with three monitors" src="docs/screenshot-light.png" width="760">
 </picture>
 
 ## Install

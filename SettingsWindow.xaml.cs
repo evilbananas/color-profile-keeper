@@ -360,11 +360,39 @@ internal partial class SettingsWindow : Window
     /// </summary>
     private const double MaxAutoHeight = 1000;
 
-    private void Window_SourceInitialized(object? sender, EventArgs e) => FitToScreen(move: false);
+    private void Window_SourceInitialized(object? sender, EventArgs e)
+    {
+        ShowTitleIcon();
+        FitToScreen(move: false);
+    }
+
+    // The title bar is drawn by the window itself (see WindowChrome in the XAML), so it needs the icon too. Pick
+    // the frame made for 16 px at this DPI, so it isn't scaled down from a larger one.
+    private void ShowTitleIcon()
+    {
+        using var stream = typeof(SettingsWindow).Assembly.GetManifestResourceStream("app.ico")!;
+        var frames = new System.Windows.Media.Imaging.IconBitmapDecoder(stream,
+            System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad).Frames;
+        int want = (int)Math.Ceiling(16 * System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleX);
+        TitleIcon.Source = frames.Where(f => f.PixelWidth >= want).MinBy(f => f.PixelWidth) ?? frames.MaxBy(f => f.PixelWidth);
+    }
+
+    // With custom chrome, a maximized window reaches past the screen by its resize border on each side; pad it back in.
+    private void Window_StateChanged(object? sender, EventArgs e)
+    {
+        var b = SystemParameters.WindowResizeBorderThickness;
+        Root.Margin = WindowState == WindowState.Maximized
+            ? new Thickness(b.Left + 4, b.Top + 4, b.Right + 4, b.Bottom + 4) // plus the padded border Windows adds
+            : new Thickness(0);
+    }
 
     // Moving to another monitor can change the room available, but don't move a window the user is dragging.
     private void Window_LocationChanged(object? sender, EventArgs e) => FitToScreen(move: false);
-    private void Window_DpiChanged(object sender, System.Windows.DpiChangedEventArgs e) => FitToScreen(move: false);
+    private void Window_DpiChanged(object sender, System.Windows.DpiChangedEventArgs e)
+    {
+        ShowTitleIcon();
+        FitToScreen(move: false);
+    }
 
     private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
     {
