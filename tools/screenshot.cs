@@ -51,6 +51,8 @@ static class Program
             };
             backdrop.Show();
             var window = MakeWindow();
+            // The app's window gets its icon from ColorProfileKeeper.exe. This tool runs as its own exe, which has none.
+            window.Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri(Path.GetFullPath("app.ico")));
             window.Topmost = true; // nothing else may cover it during the screen copy
             window.Show();
             Wait(TimeSpan.FromMilliseconds(1500)); // the backdrop and theme settle after the first frame
