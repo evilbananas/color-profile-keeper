@@ -2,7 +2,9 @@
 
 A Windows 11 tray app that keeps the SDR and HDR color profiles you pick for each monitor.
 
-Profiles are reapplied when a monitor is connected, the PC wakes from sleep, or HDR is turned on or off. They can also be put back when Windows Settings or another app changes them. While Auto color management (ACM) is on for a monitor, its profiles are paused.
+Profiles are reapplied when a monitor is connected, the PC wakes from sleep, or HDR is turned on or off. They can also be put back when Windows Settings or another app changes them. 
+
+While Auto color management (ACM) is on for a monitor, its profiles are paused.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
