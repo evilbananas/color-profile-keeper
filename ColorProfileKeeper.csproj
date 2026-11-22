@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- The Windows SDK target gives access to WinRT toast notifications (see Toast.cs). -->
+    <TargetFramework>net10.0-windows10.0.22000.0</TargetFramework>
+    <!-- The mscms ColorProfile* display APIs need Windows 11; Program.Main checks for them at runtime too. -->
+    <SupportedOSPlatformVersion>10.0.22000.0</SupportedOSPlatformVersion>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- The tray runs on WinForms; the settings window is WPF for the Fluent theme. -->
+    <UseWPF>true</UseWPF>
+    <!-- ThemeMode (Fluent) is marked experimental. -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <RootNamespace>ColorProfileKeeper</RootNamespace>
+    <!-- Program icon; the tray loads the same file. Regenerate it with tools/make-icon.cs. -->
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <AssemblyName>ColorProfileKeeper</AssemblyName>
+    <!-- Bump this for each release. The installer reads it from the built exe. -->
+    <Version>0.1.0</Version>
+    <Product>Color Profile Keeper</Product>
+    <Company>evilbananas</Company>
+
+    <!-- Keep the idle footprint small: no background GC thread, no ICU, English resources only. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- WPF bindings create an en-US culture; let invariant mode hand one out instead of throwing. -->
+    <PredefinedCulturesOnly>false</PredefinedCulturesOnly>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- dist/ holds build-installer.ps1 output, not sources. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);dist/**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- UseWPF drops System.IO from the implicit usings because of System.Windows.Shapes.Path. -->
+    <Using Include="System.IO" />
+    <!-- tools/ holds standalone file-based scripts, not part of the app. -->
+    <Compile Remove="tools/**" />
+    <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Management" Version="11.0.0" />
+  </ItemGroup>
+
+</Project>
