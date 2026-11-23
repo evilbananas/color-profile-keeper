@@ -64,6 +64,12 @@ internal sealed class MonitorRow : INotifyPropertyChanged
     /// <summary>ACM is active on this monitor, so its profiles are paused; the card's icon is dimmed.</summary>
     public bool IsPaused { get => _isPaused; private set => Set(ref _isPaused, value); }
 
+    /// <summary>
+    /// The monitor uses system-wide profiles, so the applier skips it; the card's icon is dimmed. Worked out in
+    /// <see cref="Attach"/> so the scope API isn't called on every binding read.
+    /// </summary>
+    private bool _isSkipped;
+
     private bool _enabled = true;
     /// <summary>The card's switch. Off: the app leaves the monitor alone but keeps its profiles saved.</summary>
     public bool Enabled
@@ -73,10 +79,10 @@ internal sealed class MonitorRow : INotifyPropertyChanged
     }
 
     /// <summary>
-    /// Nothing is being applied to this monitor right now (switched off, paused by ACM, turned off in Windows,
-    /// or not connected), so the card's icon is dimmed.
+    /// Nothing is being applied to this monitor right now (switched off, paused by ACM, skipped for system-wide
+    /// profiles, turned off in Windows, or not connected), so the card's icon is dimmed.
     /// </summary>
-    public bool IsDimmed => !_enabled || IsPaused || Live is not { Active: true };
+    public bool IsDimmed => !_enabled || IsPaused || _isSkipped || Live is not { Active: true };
 
     /// <summary>List order: 0 active, 1 connected but display off in Windows, 2 switched off, paused or not connected.</summary>
     public int SortGroup => Live switch
@@ -150,6 +156,7 @@ internal sealed class MonitorRow : INotifyPropertyChanged
         Live = m;
         // ACM only pauses a monitor the app is managing; a switched-off one isn't touched either way.
         IsPaused = _enabled && m is { Active: true, AcmOn: true };
+        _isSkipped = _enabled && m is { Active: true, AcmOn: false } && !Displays.UsesUserScope(m);
         Changed(nameof(IsDimmed));
         Changed(nameof(CanIdentify));
         Changed(nameof(ShowHdr));
@@ -188,7 +195,7 @@ internal sealed class MonitorRow : INotifyPropertyChanged
             _ when m is null => ("Profiles apply when this monitor is connected.", "Info", null),
             _ when !m.Active => ("Profiles apply when this monitor is turned on in Windows display settings.", "Info", null),
             _ when m.AcmOn => ("Paused while Auto color management (ACM) is on, so Windows uses the monitor's own color data.", "Info", null),
-            _ when !Displays.UsesUserScope(m) => ("Skipped: this monitor uses system-wide profiles. Turn on \"Use my settings for this device\" for it in Color Management.", "Warning", "Skipped"),
+            _ when _isSkipped =>("Skipped: this monitor uses system-wide profiles. Turn on \"Use my settings for this device\" for it in Color Management.", "Warning", "Skipped"),
             _ => Compare(m),
         };
     }
