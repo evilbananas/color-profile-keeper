@@ -18,8 +18,8 @@ WriteIco(icoPath, frames);
 WritePreview(previewPath, frames);
 Console.WriteLine($"Wrote {Path.GetFullPath(icoPath)} and {Path.GetFullPath(previewPath)}");
 
-// Gray monitor with red, green and blue bars on the screen, and a thin dark line between the frame and the
-// screen so every bar has the same dark edge around it. The design is on a 16-unit grid (at 16 px one unit is
+// Gray monitor with a red-to-violet spectrum on the screen, and a thin dark line between the frame and the
+// screen so the colors have the same dark edge all around. The design is on a 16-unit grid (at 16 px one unit is
 // one pixel), but sizes that aren't a multiple of 16 can't just scale it: the rounding makes the edges uneven
 // on the two sides. So each size gets its own whole-pixel layout from Fit.
 static Bitmap Draw(int size)
@@ -40,11 +40,13 @@ static Bitmap Draw(int size)
     g.SmoothingMode = SmoothingMode.None;
     g.FillRectangle(bezelBrush, l.Margin + l.Frame, l.Top + l.Frame, frameW - 2 * l.Frame, frameH - 2 * l.Frame);
 
-    Color[] bars = [Color.FromArgb(229, 72, 63), Color.FromArgb(60, 191, 90), Color.FromArgb(58, 124, 240)];
-    for (int i = 0; i < 3; i++)
+    // One color per pixel column, running from red to violet. Each column takes the color at its center,
+    // so the first and last columns sit just inside the ends and the sweep is the same from either side.
+    int screenX = l.Margin + l.Frame + l.Line, screenW = 3 * l.BarW;
+    for (int x = 0; x < screenW; x++)
     {
-        using var b = new SolidBrush(bars[i]);
-        g.FillRectangle(b, l.Margin + l.Frame + l.Line + i * l.BarW, l.Top + l.Frame + l.Line, l.BarW, l.BarH);
+        using var b = new SolidBrush(Spectrum((x + 0.5) / screenW));
+        g.FillRectangle(b, screenX + x, l.Top + l.Frame + l.Line, 1, l.BarH);
     }
 
     int neckY = l.Top + frameH;
@@ -52,6 +54,25 @@ static Bitmap Draw(int size)
     g.Flush();
     FillRounded(bmp, new RectangleF((size - l.FootW) / 2, neckY + l.NeckH, l.FootW, l.FootH), l.FootH / 2f, gray);
     return bmp;
+}
+
+// The spectrum's color at t (0 = left edge, 1 = right edge), blended between hand-picked stops: red, orange,
+// yellow-green, green, blue and violet. Softer than an even hue sweep, which turns into a wide, glaring
+// green-and-cyan band in the middle.
+static Color Spectrum(double t)
+{
+    (double At, Color C)[] stops =
+    [
+        (0.0, Color.FromArgb(0xff, 0x3b, 0x3b)), (0.2, Color.FromArgb(0xff, 0xb4, 0x3b)),
+        (0.4, Color.FromArgb(0xd8, 0xf0, 0x3b)), (0.6, Color.FromArgb(0x3b, 0xd9, 0x7a)),
+        (0.8, Color.FromArgb(0x3b, 0x8c, 0xff)), (1.0, Color.FromArgb(0xb4, 0x4b, 0xff)),
+    ];
+    int i = 1;
+    while (i < stops.Length - 1 && t > stops[i].At) i++;
+    var (a, b) = (stops[i - 1], stops[i]);
+    double f = (t - a.At) / (b.At - a.At);
+    int Mix(int x, int y) => (int)Math.Round(x + (y - x) * f);
+    return Color.FromArgb(Mix(a.C.R, b.C.R), Mix(a.C.G, b.C.G), Mix(a.C.B, b.C.B));
 }
 
 // Fills a rounded rectangle with its own antialiasing: each pixel's alpha is the share of a 16 x 16 grid of
