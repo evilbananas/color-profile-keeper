@@ -1,6 +1,6 @@
 # Color Profile Keeper
 
-A Windows 11 tray app that keeps the SDR and HDR color profiles you pick for each monitor based on EDID.
+A Windows 11 tray app that keeps the SDR and HDR color profiles (ICC profiles) you pick for each monitor, so Windows stops resetting or forgetting them. Monitors are matched by EDID, not by the port they're plugged into.
 
 Profiles are reapplied when a monitor is connected, the PC wakes from sleep, or HDR is turned on or off. They can also be put back when Windows Settings or another app changes them. 
 
@@ -10,6 +10,15 @@ While Auto color management (ACM) is on for a monitor, its profiles are paused.
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
   <img alt="The settings window with three monitors" src="docs/screenshot-light.png" width="760">
 </picture>
+
+## Problems it fixes
+
+- Windows forgets a monitor's color profile after sleep, a restart, or unplugging and reconnecting the monitor.
+- The color profile resets when HDR is turned on or off.
+- The HDR profile made with the Windows HDR Calibration app keeps going back to the default.
+- A calibrated ICC profile from DisplayCAL or the monitor maker is lost after moving the monitor to a different port, dock, KVM switch or graphics card.
+- Two identical monitors swap color profiles when their cables are swapped.
+- A game, driver update or another app changes the color profile and doesn't change it back.
 
 ## Install
 
