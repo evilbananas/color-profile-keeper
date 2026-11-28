@@ -1,9 +1,9 @@
 # Contributing
 
-This covers building and releasing Color Profile Keeper. For installing and using it, see the [README](README.md).
-
 For a bug fix, go ahead and open a pull request. For anything else, please open an issue first so we can agree on it
 before you spend time on the code.
+
+This covers building and releasing Color Profile Keeper. For installing and using it, see the [README](README.md).
 
 ## Setup
 
