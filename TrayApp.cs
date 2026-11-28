@@ -21,6 +21,7 @@ internal sealed class TrayApp : ApplicationContext
     private readonly Queue<DateTime> _recentEnforcements = new();
     private DateTime _enforcementPausedUntil;
     private bool _pendingForce;
+    private bool _pendingRefresh; // a change that isn't restored, to show in the settings window
     private string _pendingReason = "";
     private SettingsWindow? _settingsForm;
     private DateTime _lastApplied;
@@ -57,7 +58,16 @@ internal sealed class TrayApp : ApplicationContext
         };
         _tray.DoubleClick += (_, _) => ShowSettings();
 
-        _debounce.Tick += (_, _) => { _debounce.Stop(); RunApply(_pendingForce, _pendingReason); _pendingForce = false; _pendingReason = ""; };
+        _debounce.Tick += (_, _) =>
+        {
+            _debounce.Stop();
+            // An apply refreshes the settings window itself, so a refresh on its own is only for changes not restored.
+            if (_pendingReason.Length > 0) RunApply(_pendingForce, _pendingReason);
+            else if (_pendingRefresh) _settingsForm?.RefreshCurrent();
+            _pendingForce = false;
+            _pendingRefresh = false;
+            _pendingReason = "";
+        };
         _pauseEnd.Tick += (_, _) =>
         {
             _pauseEnd.Stop();
@@ -85,7 +95,15 @@ internal sealed class TrayApp : ApplicationContext
     {
         if (source == ChangeSource.Registry)
         {
-            if (!_settings.EnforceOnExternalChange || DateTime.Now < _enforcementPausedUntil) return;
+            if (!_settings.EnforceOnExternalChange || DateTime.Now < _enforcementPausedUntil)
+            {
+                // Not restoring, but an open settings window should still show the change. Don't restart a
+                // running countdown: another app writing nonstop would keep putting off an apply already waiting.
+                if (_settingsForm is null) return;
+                _pendingRefresh = true;
+                if (!_debounce.Enabled) _debounce.Start();
+                return;
+            }
         }
         else
         {
