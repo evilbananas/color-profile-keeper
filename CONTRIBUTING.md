@@ -1,6 +1,16 @@
 # Contributing
 
-This covers building and releasing Color Profile Keeper. For installing and using it, see the [README](README.md).
+This covers what's in scope for Color Profile Keeper and how to build and release it. For installing and using it,
+see the [README](README.md).
+
+## Scope
+
+Color Profile Keeper does one thing: it keeps the SDR and HDR color profiles you pick for each monitor. Changes that
+make it work better at that are welcome. Features that change other display settings, such as resolution, refresh
+rate, brightness or HDR itself, or that create or calibrate profiles, are out of scope.
+
+For a bug fix, go ahead and open a pull request. For anything else, please open an issue first so we can agree on it
+before you spend time on the code.
 
 ## Setup
 
