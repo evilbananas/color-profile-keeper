@@ -75,9 +75,9 @@ static class Program
 
         string[] installed = ["IPS27U D65.icm", "OLED32Q calibrated.icm", "OLED32Q HDR 1000.icm", "TV65 SDR.icm"];
         rows.Add(Row("OLED32Q", "ABC 3201, 1A2B3C4D", "OLED32Q calibrated.icm", "OLED32Q HDR 1000.icm", installed,
-            connected: true, hdr: true, "DISPLAY1 · HDR", "Windows is using these profiles.", expanded: true));
+            connected: true, hdr: true, "Display 1 · HDR", "Windows is using these profiles.", expanded: true));
         rows.Add(Row("IPS27U", "XYZ 2704, 9F8E7D6C", "IPS27U D65.icm", null, installed,
-            connected: true, hdr: false, "DISPLAY2 · SDR", "Windows is using this profile.", expanded: false));
+            connected: true, hdr: false, "Display 2 · SDR", "Windows is using this profile.", expanded: false));
         rows.Add(Row("Living room TV", "TVC 6501", "TV65 SDR.icm", null, installed,
             connected: false, hdr: true, "Not connected", "Profiles apply when this monitor is connected.", expanded: false));
 
@@ -111,9 +111,9 @@ static class Program
     static object Monitor(string name, bool hdr)
     {
         var type = App.GetType("ColorProfileKeeper.MonitorInfo")!;
-        var ctor = type.GetConstructors(Any).Single(c => c.GetParameters().Length == 13);
+        var ctor = type.GetConstructors(Any).Single(c => c.GetParameters().Length == 14);
         var luid = Activator.CreateInstance(ctor.GetParameters()[5].ParameterType)!;
-        return ctor.Invoke([name, null, $@"\\?\DISPLAY#{name}", name, true, luid, 0u, @"\\.\DISPLAY1", hdr, hdr, false, false, true]);
+        return ctor.Invoke([name, null, $@"\\?\DISPLAY#{name}", name, true, luid, 0u, @"\\.\DISPLAY1", hdr, hdr, false, false, true, 1]);
     }
 
     static void Capture(Window window, string file)

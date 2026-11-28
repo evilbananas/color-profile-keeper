@@ -17,8 +17,12 @@ internal sealed record MonitorInfo(
     bool HdrOn,
     bool AcmSupported,     // Auto Color Management (wide color gamut mode); Windows 11 24H2+ reports it
     bool AcmOn,            // ACM is what's active right now (HDR off, ACM on)
-    bool SerialFromDriver) // the serial came from the monitor driver (WMI), not just the EDID
+    bool SerialFromDriver, // the serial came from the monitor driver (WMI), not just the EDID
+    int DisplayNumber = 0) // the number Windows Settings shows ("Display 1"); 0 when inactive
 {
+    /// <summary>"Display 1" as in Windows Settings, or empty when the monitor isn't part of the desktop.</summary>
+    public string DisplayName => DisplayNumber > 0 ? $"Display {DisplayNumber}" : "";
+
     /// <summary>
     /// The current color mode: "HDR", "ACM" or "SDR". On a monitor the app manages, the settings window shows
     /// ACM as "Paused while ACM is on" instead.
@@ -61,7 +65,26 @@ internal static class Displays
             if (info is not null && seenPaths.Add(info.DevicePath)) result.Add(info);
         }
 
-        return AssignIds(result).OrderByDescending(m => m.Active).ThenBy(m => m.GdiName).ThenBy(m => m.Label).ToList();
+        return NumberDisplays(AssignIds(result).ToList())
+            .OrderByDescending(m => m.Active).ThenBy(m => m.DisplayNumber).ThenBy(m => m.Label).ToList();
+    }
+
+    /// <summary>
+    /// The numbers Windows Settings shows. The \\.\DISPLAYn names don't match them: n goes up each time the driver
+    /// recreates a display (driver updates, some sleeps and replugs), so it drifts to 6, 7 and beyond. Each graphics
+    /// card numbers its video sources from 0, and with one card Settings shows that number plus one. With several
+    /// cards, number the sources in order across them.
+    /// </summary>
+    private static IEnumerable<MonitorInfo> NumberDisplays(List<MonitorInfo> monitors)
+    {
+        var active = monitors.Where(m => m.Active).ToList();
+        bool oneCard = active.Select(m => m.AdapterId).Distinct().Count() <= 1;
+        var order = active.OrderBy(m => m.AdapterId.HighPart).ThenBy(m => m.AdapterId.LowPart).ThenBy(m => m.SourceId).ToList();
+        foreach (var m in monitors)
+        {
+            if (!m.Active) yield return m;
+            else yield return m with { DisplayNumber = oneCard ? (int)m.SourceId + 1 : order.IndexOf(m) + 1 };
+        }
     }
 
     /// <summary>

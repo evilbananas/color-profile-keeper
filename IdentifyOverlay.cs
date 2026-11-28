@@ -41,7 +41,7 @@ internal static class IdentifyOverlay
                 Children =
                 {
                     new TextBlock { Text = title, FontSize = 40, FontWeight = FontWeights.SemiBold, Foreground = onAccent },
-                    new TextBlock { Text = m.GdiName.Replace(@"\\.\", ""), FontSize = 16, Foreground = onAccent, Opacity = 0.85 },
+                    new TextBlock { Text = m.DisplayName, FontSize = 16, Foreground = onAccent, Opacity = 0.85 },
                 },
             },
         };

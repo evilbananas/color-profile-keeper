@@ -174,7 +174,7 @@ internal sealed class MonitorRow : INotifyPropertyChanged
     private void UpdateStatus()
     {
         var m = Live;
-        string where = m?.GdiName.Replace(@"\\.\", "") ?? "";
+        string where = m?.DisplayName ?? "";
         Subtitle = m switch
         {
             null => "Not connected",
@@ -333,7 +333,7 @@ internal partial class SettingsWindow : Window
     {
         var ordered = _rows
             .OrderBy(r => r.SortGroup)
-            .ThenBy(r => r.Live?.GdiName is { Length: > 0 } gdi ? DisplayNumber(gdi) : int.MaxValue)
+            .ThenBy(r => r.Live is { DisplayNumber: > 0 } m ? m.DisplayNumber : int.MaxValue)
             .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
         for (int i = 0; i < ordered.Count; i++)
@@ -341,10 +341,6 @@ internal partial class SettingsWindow : Window
             int from = _rows.IndexOf(ordered[i]);
             if (from != i) _rows.Move(from, i);
         }
-
-        // "\\.\DISPLAY10" sorts after "\\.\DISPLAY2".
-        static int DisplayNumber(string gdi) =>
-            int.TryParse(gdi.AsSpan(gdi.LastIndexOf('Y') + 1), out int n) ? n : int.MaxValue;
     }
 
     // The same one-to-one rule the applier uses, so the window shows what will actually be applied.
@@ -467,7 +463,7 @@ internal partial class SettingsWindow : Window
             {
                 { Active: false } => new MenuItem { Header = $"{m.Label}   (display off, turn it on in Windows to add it)", IsEnabled = false },
                 { AcmOn: true } => new MenuItem { Header = $"{m.Label}   (ACM is on, turn it off in Windows to add it)", IsEnabled = false },
-                _ => new MenuItem { Header = $"{m.Label}   ({m.GdiName.Replace(@"\\.\", "")}, {m.IdentityText})" },
+                _ => new MenuItem { Header = $"{m.Label}   ({m.DisplayName}, {m.IdentityText})" },
             };
             item.Click += (_, _) => AddRow(m);
             menu.Items.Add(item);

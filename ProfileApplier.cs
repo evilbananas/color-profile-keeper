@@ -161,7 +161,7 @@ internal static class ProfileApplier
         var matches = settings.Match(live);
         foreach (var m in live)
         {
-            sb.AppendLine($"{m.Label}  {(m.Active ? m.GdiName : "(connected, not on desktop)")}");
+            sb.AppendLine($"{m.Label}  {(m.Active ? $"{m.DisplayName} ({m.GdiName})" : "(connected, not on desktop)")}");
             sb.AppendLine($"  id:        {m.Id}");
             sb.AppendLine($"  edid:      {m.IdentityText}");
             sb.AppendLine($"  path:      {m.DevicePath}");
