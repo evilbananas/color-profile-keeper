@@ -162,6 +162,8 @@ begin
   if CurUninstallStep = usPostUninstall then
   begin
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'ColorProfileKeeper');
+    // Written by Toast.cs so notifications show the app's name and icon.
+    RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\AppUserModelId\ColorProfileKeeper');
 
     DataDir := ExpandConstant('{userappdata}\ColorProfileKeeper');
     if DirExists(DataDir) and not UninstallSilent then
