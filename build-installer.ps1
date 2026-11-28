@@ -9,13 +9,16 @@ Remove-Item dist -Recurse -Force -ErrorAction SilentlyContinue
 dotnet publish ColorProfileKeeper.csproj -c Release -r win-x64 --self-contained false -o dist\app
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
 
-# 2. Find the Inno Setup compiler (winget may install it per-user or machine-wide).
-$iscc = @(
-    "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
-    "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
-    "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
-) | Where-Object { Test-Path $_ } | Select-Object -First 1
-if (-not $iscc) { throw "Inno Setup 6 not found. Install it with: winget install JRSoftware.InnoSetup" }
+# 2. Find the Inno Setup compiler. winget may install it per-user or machine-wide, and the folder name has the major
+#    version in it ("Inno Setup 6"), so take the newest version found in any of those places.
+$iscc = @("$env:LOCALAPPDATA\Programs", ${env:ProgramFiles(x86)}, $env:ProgramFiles) |
+    Where-Object { $_ } |
+    ForEach-Object { Get-ChildItem -Path $_ -Filter 'Inno Setup *' -Directory -ErrorAction SilentlyContinue } |
+    Where-Object { Test-Path (Join-Path $_.FullName 'ISCC.exe') } |
+    Sort-Object { [int]($_.Name -replace '\D', '') } -Descending |
+    ForEach-Object { Join-Path $_.FullName 'ISCC.exe' } |
+    Select-Object -First 1
+if (-not $iscc) { throw "Inno Setup not found. Install it with: winget install JRSoftware.InnoSetup" }
 
 # 3. Compile the installer script, using the version exactly as written in the csproj.
 $version = ([xml](Get-Content ColorProfileKeeper.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1

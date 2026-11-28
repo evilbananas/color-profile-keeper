@@ -20,10 +20,16 @@ $new = switch ($Version) {
         $Version
     }
 }
-if ($new -eq $current) { throw "The version is already $current" }
-if (git tag --list "v$new") { throw "Tag v$new already exists" }
+if ([version]$new -le [version]$current) { throw "v$new isn't newer than the current version $current" }
 if ((git branch --show-current) -ne 'main') { throw "Release from main" }
 if (git status --porcelain) { throw "Commit or stash your changes first" }
+
+# Check against GitHub, not just this clone. A tag pushed from elsewhere, or commits merged there, would make the
+# push below fail after the bump is already committed and tagged here.
+git fetch --quiet --tags origin
+if ($LASTEXITCODE -ne 0) { throw "git fetch failed" }
+if (git tag --list "v$new") { throw "Tag v$new already exists" }
+if ((git rev-parse HEAD) -ne (git rev-parse origin/main)) { throw "main isn't in step with origin/main. Pull or push first." }
 
 dotnet build $csproj -c Release
 if ($LASTEXITCODE -ne 0) { throw "Build failed" }
@@ -32,6 +38,7 @@ if ($LASTEXITCODE -ne 0) { throw "Build failed" }
 git commit -q -m "Bump version to v$new" -- $csproj
 if ($LASTEXITCODE -ne 0) { throw "git commit failed" }
 git tag "v$new"
+if ($LASTEXITCODE -ne 0) { throw "git tag failed. The version bump is committed but not tagged." }
 git push --atomic origin HEAD "v$new"
 if ($LASTEXITCODE -ne 0) { throw "Push failed. The commit and tag v$new are still local." }
 

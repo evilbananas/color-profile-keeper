@@ -26,7 +26,9 @@ jobs:
       - name: Install Inno Setup if missing
         shell: pwsh
         run: |
-          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          # Any version folder ("Inno Setup 6", ...); build-installer.ps1 finds it the same way.
+          $found = @(${env:ProgramFiles(x86)}, $env:ProgramFiles) | ForEach-Object { Get-ChildItem -Path "$_\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue }
+          if (-not $found) { choco install innosetup -y --no-progress }
 
       - name: Build the installer
         shell: pwsh
