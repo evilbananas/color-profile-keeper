@@ -243,6 +243,9 @@ internal partial class SettingsWindow : Window
     /// <summary>Apply now was clicked.</summary>
     public event Action? ApplyRequested;
 
+    /// <summary>Restoring was switched on; the tray checks for changes made while it was off.</summary>
+    public event Action? EnforceTurnedOn;
+
     /// <summary>
     /// The tray runs a WinForms message loop, which also pumps WPF windows. WPF still needs an Application
     /// object for the Fluent theme resources; it is created once and never Run.
@@ -735,6 +738,7 @@ internal partial class SettingsWindow : Window
             ShowError($"Couldn't save: {ex.Message}");
         }
         EnforceSwitch.IsChecked = _settings.EnforceOnExternalChange;
+        if (wanted && _settings.EnforceOnExternalChange) EnforceTurnedOn?.Invoke();
     }
 
     private void Notify_Click(object sender, RoutedEventArgs e)

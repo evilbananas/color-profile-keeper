@@ -195,6 +195,7 @@ internal sealed class TrayApp : ApplicationContext
         _settingsForm = new SettingsWindow(_settings);
         _settingsForm.Saved += () => RunApply(force: true, "settings saved");
         _settingsForm.ApplyRequested += () => RunApply(force: true, "manual");
+        _settingsForm.EnforceTurnedOn += OnEnforceTurnedOn;
         if (_lastApplied != default) _settingsForm.ShowLastApplied(_lastApplied, _lastReason);
         _settingsForm.Closed += (_, _) => _settingsForm = null;
         // A WPF window on a WinForms message loop needs this for keyboard input (Tab, typing, accelerators).
@@ -218,6 +219,19 @@ internal sealed class TrayApp : ApplicationContext
         }
         _enforceItem.Checked = _settings.EnforceOnExternalChange;
         _settingsForm?.RefreshOptions();
+        if (wanted && _settings.EnforceOnExternalChange) OnEnforceTurnedOn();
+    }
+
+    /// <summary>
+    /// Changes made while restoring was off raised no event that will come again, so check now. Turning it on
+    /// is also a clear request to restore, so it ends any pause from another app fighting back.
+    /// </summary>
+    private void OnEnforceTurnedOn()
+    {
+        _enforcementPausedUntil = default;
+        _pauseEnd.Stop();
+        _recentEnforcements.Clear();
+        OnChanged(ChangeSource.Registry);
     }
 
     private void ToggleStartup()
