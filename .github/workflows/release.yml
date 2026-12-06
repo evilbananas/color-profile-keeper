@@ -40,7 +40,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release create $env:GITHUB_REF_NAME (Get-Item dist\*.exe).FullName --title $env:GITHUB_REF_NAME --generate-notes
 
-  # Opens a pull request on microsoft/winget-pkgs for the new version, from the fork of whoever owns WINGET_TOKEN.
+  # Opens a pull request on microsoft/winget-pkgs for the new version, from the fork of whoever owns WINGET_TOKEN,
+  # then deletes the fork's branches from earlier winget PRs that are merged or closed.
   # WINGET_TOKEN is a classic personal access token with the workflow scope (GitHub adds repo with it). Without workflow,
   # GitHub refuses the branch whenever the fork is behind on upstream's workflow files. Without the token this job only warns.
   winget:
@@ -63,3 +64,6 @@ jobs:
             --release-notes-url "$base/tag/$env:GITHUB_REF_NAME" `
             --token $env:WINGET_TOKEN --submit
           if ($LASTEXITCODE -ne 0) { throw "komac update failed" }
+          # Delete the fork's branches whose winget PRs were merged or closed, for any package, not just this one.
+          ./komac.exe cleanup --all --token $env:WINGET_TOKEN
+          if ($LASTEXITCODE -ne 0) { "::warning::komac cleanup failed. The winget PR was still opened." }
