@@ -39,3 +39,27 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create $env:GITHUB_REF_NAME (Get-Item dist\*.exe).FullName --title $env:GITHUB_REF_NAME --generate-notes
+
+  # Opens a pull request on microsoft/winget-pkgs for the new version, from the fork of whoever owns WINGET_TOKEN.
+  # WINGET_TOKEN is a classic personal access token with the workflow scope (GitHub adds repo with it). Without workflow,
+  # GitHub refuses the branch whenever the fork is behind on upstream's workflow files. Without the token this job only warns.
+  winget:
+    needs: release
+    runs-on: windows-latest
+    steps:
+      - name: Submit the new version to winget
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if (-not $env:WINGET_TOKEN) { "::warning::WINGET_TOKEN isn't set, so this version wasn't submitted to winget"; exit 0 }
+          # [0-9] skips the komac-setup-... installer, which matches the same pattern otherwise.
+          gh release download --repo russellbanks/Komac --pattern 'komac-[0-9]*-x86_64-pc-windows-msvc.exe' --output komac.exe
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $base = "https://github.com/$env:GITHUB_REPOSITORY/releases"
+          ./komac.exe update evilbananas.ColorProfileKeeper --version $version `
+            --urls "$base/download/$env:GITHUB_REF_NAME/ColorProfileKeeper-Setup-$version.exe" `
+            --release-notes-url "$base/tag/$env:GITHUB_REF_NAME" `
+            --token $env:WINGET_TOKEN --submit
+          if ($LASTEXITCODE -ne 0) { throw "komac update failed" }
