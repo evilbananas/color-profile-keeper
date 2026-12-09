@@ -4,7 +4,7 @@ param([Parameter(Mandatory)][string]$Version)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
-$csproj = Join-Path $PSScriptRoot 'ColorProfileKeeper.csproj'
+$csproj = Join-Path $PSScriptRoot 'src\ColorProfileKeeper.csproj'
 $text = [IO.File]::ReadAllText($csproj)
 $match = [regex]::Match($text, '<Version>(\d+)\.(\d+)\.(\d+)</Version>')
 if (-not $match.Success) { throw "No x.y.z <Version> in ColorProfileKeeper.csproj" }

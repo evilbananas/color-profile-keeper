@@ -5,7 +5,7 @@
 // window gets settings that exist only in memory, and nothing in it is clicked.
 // The README shows the pictures at their pixel size, so the window must open on a display at 100% scaling. At any
 // other scaling the tool stops and writes nothing; a browser shrinking a 175% picture blurs the 16 px title icon.
-#:project ../ColorProfileKeeper.csproj
+#:project ../src/ColorProfileKeeper.csproj
 #:property TargetFramework=net10.0-windows10.0.22000.0
 #:property UseWPF=true
 #:property UseWindowsForms=true
@@ -58,7 +58,7 @@ static class Program
             backdrop.Show();
             var window = MakeWindow();
             // The app's window gets its icon from ColorProfileKeeper.exe. This tool runs as its own exe, which has none.
-            window.Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri(Path.GetFullPath("app.ico")));
+            window.Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri(Path.GetFullPath("src/app.ico")));
             window.Topmost = true; // nothing else may cover it during the screen copy
             window.Show();
             Wait(TimeSpan.FromMilliseconds(1500)); // the backdrop and theme settle after the first frame

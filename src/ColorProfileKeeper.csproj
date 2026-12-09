@@ -30,15 +30,11 @@
     <!-- WPF bindings create an en-US culture; let invariant mode hand one out instead of throwing. -->
     <PredefinedCulturesOnly>false</PredefinedCulturesOnly>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <!-- dist/ holds build-installer.ps1 output, not sources. -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);dist/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
     <!-- UseWPF drops System.IO from the implicit usings because of System.Windows.Shapes.Path. -->
     <Using Include="System.IO" />
-    <!-- tools/ holds standalone file-based scripts, not part of the app. -->
-    <Compile Remove="tools/**" />
     <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
   </ItemGroup>
 

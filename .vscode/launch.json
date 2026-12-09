@@ -6,7 +6,7 @@
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build",
-      "program": "${workspaceFolder}/bin/Debug/net10.0-windows/ColorProfileKeeper.exe",
+      "program": "${workspaceFolder}/src/bin/Debug/net10.0-windows10.0.22000.0/ColorProfileKeeper.exe",
       "cwd": "${workspaceFolder}",
       "console": "internalConsole",
       "stopAtEntry": false
@@ -16,8 +16,8 @@
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build",
-      "program": "${workspaceFolder}/bin/Debug/net10.0-windows/ColorProfileKeeper.exe",
-      "args": ["--diagnose", "${workspaceFolder}/bin/diagnose.txt"],
+      "program": "${workspaceFolder}/src/bin/Debug/net10.0-windows10.0.22000.0/ColorProfileKeeper.exe",
+      "args": ["--diagnose", "${workspaceFolder}/src/bin/diagnose.txt"],
       "cwd": "${workspaceFolder}",
       "console": "internalConsole",
       "stopAtEntry": false

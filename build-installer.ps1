@@ -6,7 +6,7 @@ Set-Location $PSScriptRoot
 # 1. Publish the app without the .NET runtime. The installer downloads the shared
 #    .NET Desktop Runtime if the PC doesn't have it yet (see [Code] in the .iss).
 Remove-Item dist -Recurse -Force -ErrorAction SilentlyContinue
-dotnet publish ColorProfileKeeper.csproj -c Release -r win-x64 --self-contained false -o dist\app
+dotnet publish src\ColorProfileKeeper.csproj -c Release -r win-x64 --self-contained false -o dist\app
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
 
 # 2. Find the Inno Setup compiler. winget may install it per-user or machine-wide, and the folder name has the major
@@ -21,7 +21,7 @@ $iscc = @("$env:LOCALAPPDATA\Programs", ${env:ProgramFiles(x86)}, $env:ProgramFi
 if (-not $iscc) { throw "Inno Setup not found. Install it with: winget install JRSoftware.InnoSetup" }
 
 # 3. Compile the installer script, using the version exactly as written in the csproj.
-$version = ([xml](Get-Content ColorProfileKeeper.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+$version = ([xml](Get-Content src\ColorProfileKeeper.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 if (-not $version) { throw "No <Version> in ColorProfileKeeper.csproj" }
 & $iscc "/DAppVersion=$version" installer\ColorProfileKeeper.iss
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }

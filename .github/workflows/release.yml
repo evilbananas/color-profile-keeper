@@ -20,7 +20,7 @@ jobs:
       - name: Check the tag matches the csproj version
         shell: pwsh
         run: |
-          $version = ([xml](Get-Content ColorProfileKeeper.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $version = ([xml](Get-Content src/ColorProfileKeeper.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
           if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME doesn't match csproj version $version" }
 
       - name: Install Inno Setup if missing

@@ -1,4 +1,4 @@
-// Generates app.ico (the tray and program icon) and a preview PNG.
+// Generates src/app.ico (the tray and program icon) and a preview PNG.
 // Run from the repo root:  dotnet run --file tools/make-icon.cs
 // Optional argument: a path for the preview PNG (default: icon-preview.png in the current folder).
 #:package System.Drawing.Common@10.0.0
@@ -10,7 +10,7 @@ using System.Drawing.Imaging;
 
 // The tray and small icons ask for 16/20/24/28/32 at 100-200% scale, the taskbar for 24/30/36/42/48.
 int[] sizes = [16, 20, 24, 28, 30, 32, 36, 40, 42, 48, 64, 256];
-string icoPath = "app.ico";
+string icoPath = "src/app.ico";
 string previewPath = args.Length > 0 ? args[0] : "icon-preview.png";
 
 var frames = sizes.Select(Draw).ToList();

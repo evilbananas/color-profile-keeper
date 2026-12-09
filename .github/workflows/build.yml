@@ -13,6 +13,6 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      - run: dotnet build ColorProfileKeeper.csproj -c Release
+      - run: dotnet build -c Release
       # The screenshot tool uses the app's internal types, so a change to them can break it. This compiles it, without running it.
       - run: dotnet build tools/screenshot.cs
