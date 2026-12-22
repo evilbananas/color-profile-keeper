@@ -19,7 +19,7 @@
     <ApplicationIcon>app.ico</ApplicationIcon>
     <AssemblyName>ColorProfileKeeper</AssemblyName>
     <!-- Bump this for each release. The installer reads it from the built exe. -->
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Product>Color Profile Keeper</Product>
     <Company>evilbananas</Company>
 
