@@ -251,8 +251,7 @@ internal partial class SettingsWindow : Window
     {
         // Serials are cached until a plug or unplug; a refresh re-reads them, which fixes a lookup that failed once.
         MonitorSerials.Invalidate();
-        _installed = Displays.InstalledProfiles();
-        foreach (var row in _rows) row.SetInstalled(_installed);
+        ReloadInstalled();
         SyncLive();
         Log.Write("Monitor list refreshed.");
     }
@@ -361,6 +360,18 @@ internal partial class SettingsWindow : Window
 
     // ---------- Profiles ----------
 
+    // Profiles can be installed or deleted while the window is open.
+    private void Profile_DropDownOpened(object? sender, EventArgs e) => ReloadInstalled();
+
+    /// <summary>Reads the color folder again and, if it changed, updates every card's dropdowns.</summary>
+    private void ReloadInstalled()
+    {
+        var installed = Displays.InstalledProfiles();
+        if (installed.SequenceEqual(_installed)) return;
+        _installed = installed;
+        foreach (var row in _rows) row.SetInstalled(_installed);
+    }
+
     private void Profile_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         var combo = (ComboBox)sender;
@@ -405,8 +416,7 @@ internal partial class SettingsWindow : Window
         if (name is not null && !_installed.Contains(name, StringComparer.OrdinalIgnoreCase))
         {
             // Just installed: every dropdown should offer it now.
-            _installed = Displays.InstalledProfiles();
-            foreach (var r in _rows) r.SetInstalled(_installed);
+            ReloadInstalled();
         }
         return name;
     }
