@@ -4,8 +4,6 @@ A Windows 11 tray app that keeps the SDR and HDR color profiles (ICC profiles) y
 
 Profiles are reapplied when a monitor is connected, the PC wakes from sleep, HDR is turned on or off, or Windows Settings or another app changes them.
 
-Turn off "Keep my profiles applied" while you calibrate or set up new profiles. Your choices are still saved, and they're applied when you turn it back on.
-
 While Auto color management (ACM) is on for a monitor, its profiles are paused.
 
 <picture>
