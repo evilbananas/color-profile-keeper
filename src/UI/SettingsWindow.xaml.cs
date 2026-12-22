@@ -92,7 +92,7 @@ internal partial class SettingsWindow : Window
     {
         _lastApplied = (when, reason);
         LastAppliedText.Text = $"Last applied {FormatWhen(when)}";
-        LastAppliedText.ToolTip = $"{when:g} ({reason})";
+        LastAppliedText.ToolTip = $"{WindowsFormat.Date(when)} {WindowsFormat.Time(when)} ({reason})";
     }
 
     private (DateTime When, string Reason)? _lastApplied;
@@ -103,9 +103,9 @@ internal partial class SettingsWindow : Window
         var days = (DateTime.Today - when.Date).Days;
         return days switch
         {
-            0 => $"{when:HH:mm}",
-            1 => $"yesterday {when:HH:mm}",
-            _ => $"{when:d} {when:HH:mm}",
+            0 => WindowsFormat.Time(when),
+            1 => $"yesterday {WindowsFormat.Time(when)}",
+            _ => $"{WindowsFormat.Date(when)} {WindowsFormat.Time(when)}",
         };
     }
 

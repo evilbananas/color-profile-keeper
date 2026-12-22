@@ -226,4 +226,25 @@ internal static class Native
     [DllImport("advapi32.dll")]
     public static extern int RegNotifyChangeKeyValue(SafeRegistryHandle key, bool watchSubtree, int notifyFilter,
         SafeWaitHandle eventHandle, bool asynchronous);
+
+    // ---------- Date and time formats (kernel32) ----------
+
+    public const uint LOCALE_SSHORTTIME = 0x79;
+    public const uint DATE_SHORTDATE = 0x1;
+
+    // A null locale is the user's own, with the formats they set in Windows.
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    public static extern int GetLocaleInfoEx(string? locale, uint type, [Out] char[] data, int size);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    public static extern int GetTimeFormatEx(string? locale, uint flags, ref SYSTEMTIME time, string format, [Out] char[] text, int size);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    public static extern int GetDateFormatEx(string? locale, uint flags, ref SYSTEMTIME date, string? format, [Out] char[] text, int size, string? calendar);
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct SYSTEMTIME
+    {
+        public ushort Year, Month, DayOfWeek, Day, Hour, Minute, Second, Milliseconds;
+    }
 }
