@@ -21,8 +21,8 @@ internal sealed class AppSettings
     /// <summary>Keyed by MonitorInfo.Id: the monitor's EDID manufacturer/product/serial, not its display number or port.</summary>
     public Dictionary<string, MonitorConfig> Monitors { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Put our profiles back when another app or Windows Settings changes them.</summary>
-    public bool EnforceOnExternalChange { get; set; } = true;
+    /// <summary>False: nothing is applied except by Apply now, and changes in the settings window are only saved.</summary>
+    public bool ApplyProfiles { get; set; } = true;
 
     /// <summary>Show a Windows notification when an automatic check puts a monitor's profiles back, or ACM pauses them.</summary>
     public bool NotifyOnRestore { get; set; }

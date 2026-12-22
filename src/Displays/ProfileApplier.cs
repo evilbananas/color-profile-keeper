@@ -63,6 +63,12 @@ internal static class ProfileApplier
             // which re-applies the normal profiles.
             if (m.AcmOn)
             {
+                // Apply now with applying turned off: nothing would resume the profiles when ACM goes off again.
+                if (!settings.ApplyProfiles)
+                {
+                    Log.Write($"{m.Label}: ACM is on, so its profiles weren't applied.");
+                    continue;
+                }
                 stillPaused.Add(m.Id);
                 if (!PausedForAcm.ContainsKey(m.Id))
                 {
@@ -96,6 +102,19 @@ internal static class ProfileApplier
         foreach (var id in PausedForAcm.Keys.Where(id => !stillPaused.Contains(id)).ToList())
             PausedForAcm.Remove(id);
         return changed;
+    }
+
+    /// <summary>
+    /// Applying was turned off: puts back what the ACM pause cleared on any monitor, since turning ACM off won't
+    /// do it anymore.
+    /// </summary>
+    public static void HandBackAll(string reason)
+    {
+        if (PausedForAcm.Count == 0) return;
+        foreach (var m in Displays.Enumerate())
+            if (m.Active && PausedForAcm.Remove(m.Id, out var cleared))
+                HandBack(m, cleared, reason);
+        PausedForAcm.Clear();
     }
 
     /// <summary>

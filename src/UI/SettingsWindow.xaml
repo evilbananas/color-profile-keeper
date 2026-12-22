@@ -158,6 +158,28 @@
                     </Button>
                 </Grid>
 
+                <!-- Only while "Keep my profiles applied" is off, so it isn't left off by accident.
+                     Looks like the warning InfoBar in WinUI, which WPF doesn't have. -->
+                <Border x:Name="OffBar" Style="{StaticResource Card}" Visibility="Collapsed" Padding="16,8"
+                        Background="{DynamicResource SystemFillColorCautionBackgroundBrush}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="42" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <!-- Two glyphs: the filled circle, then the exclamation mark on it. -->
+                        <TextBlock Text="&#xF136;" Style="{StaticResource Icon}" FontSize="18"
+                                   Foreground="{DynamicResource SystemFillColorCautionBrush}" />
+                        <TextBlock Text="&#xF13C;" Style="{StaticResource Icon}" FontSize="18"
+                                   Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                        <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"
+                                   Text="Profiles aren't being applied" FontWeight="SemiBold" />
+                        <Button Grid.Column="2" Content="Turn on" Click="TurnOn_Click"
+                                ToolTip="Apply the profiles chosen here and keep them applied" />
+                    </Grid>
+                </Border>
+
                 <!-- Shown after Remove until the window closes or another monitor is added or removed. -->
                 <Border x:Name="UndoBar" Style="{StaticResource Card}" Visibility="Collapsed" Padding="16,8"
                         Background="{DynamicResource SystemFillColorAttentionBackgroundBrush}">
@@ -185,7 +207,7 @@
                                             <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <!-- Only the icon is dimmed when nothing is being applied (switched off, paused by ACM, turned off
+                                        <!-- Only the icon is dimmed when nothing is being applied (applying turned off, switched off, paused by ACM, turned off
                                              in Windows, or not connected). The card stays usable, and dimming all of it would read as disabled. -->
                                         <TextBlock Text="&#xE7F4;" FontSize="20">
                                             <TextBlock.Style>
@@ -350,13 +372,13 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="&#xE83D;" Style="{StaticResource Icon}" FontSize="18" />
+                        <TextBlock Text="&#xF28B;" Style="{StaticResource Icon}" FontSize="18" />
                         <StackPanel Grid.Column="1" Margin="0,0,12,0">
-                            <TextBlock Text="Restore profiles if another app changes them" />
-                            <TextBlock Text="Puts your profiles back when Windows Settings or a vendor app swaps them" Style="{StaticResource Secondary}" />
+                            <TextBlock Text="Keep my profiles applied" />
+                            <TextBlock Text="When off, choices are saved but not applied" Style="{StaticResource Secondary}" />
                         </StackPanel>
-                        <CheckBox x:Name="EnforceSwitch" Grid.Column="2" Style="{StaticResource Switch}" Click="Enforce_Click"
-                                  AutomationProperties.Name="Restore profiles if another app changes them" />
+                        <CheckBox x:Name="ApplySwitch" Grid.Column="2" Style="{StaticResource Switch}" Click="Apply_Click"
+                                  AutomationProperties.Name="Keep my profiles applied" />
                     </Grid>
                 </Border>
 
@@ -388,7 +410,7 @@
                         <TextBlock Text="&#xE823;" Style="{StaticResource Icon}" FontSize="18" />
                         <StackPanel Grid.Column="1" Margin="0,0,12,0">
                             <TextBlock x:Name="LastAppliedText" Text="Not applied yet" />
-                            <TextBlock Text="Changes save and apply as you make them" Style="{StaticResource Secondary}" />
+                            <TextBlock x:Name="SaveHint" Text="Changes save and apply as you make them" Style="{StaticResource Secondary}" />
                         </StackPanel>
                         <Button Grid.Column="2" Content="Show log file" Margin="0,0,8,0" VerticalAlignment="Center" Click="ShowLog_Click"
                                 ToolTip="Open the log's folder in Explorer with the file selected" />

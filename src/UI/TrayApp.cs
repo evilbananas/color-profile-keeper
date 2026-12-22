@@ -17,7 +17,7 @@ internal sealed class TrayApp : ApplicationContext
     private readonly System.Windows.Forms.Timer _debounce = new() { Interval = DebounceMs };
     // Fires once when an enforcement pause ends, since changes made during the pause raise no new event.
     private readonly System.Windows.Forms.Timer _pauseEnd = new() { Interval = (int)EnforcementPause.TotalMilliseconds };
-    private readonly ToolStripMenuItem _startupItem, _enforceItem;
+    private readonly ToolStripMenuItem _startupItem, _applyItem;
     private readonly Queue<DateTime> _recentEnforcements = new();
     private DateTime _enforcementPausedUntil;
     private bool _pendingForce;
@@ -30,15 +30,15 @@ internal sealed class TrayApp : ApplicationContext
     public TrayApp()
     {
         _startupItem = new ToolStripMenuItem("Start with Windows", null, (_, _) => ToggleStartup()) { Checked = Startup.IsEnabled() };
-        _enforceItem = new ToolStripMenuItem("Restore profiles if another app changes them", null, (_, _) => ToggleEnforce())
-            { Checked = _settings.EnforceOnExternalChange };
+        _applyItem = new ToolStripMenuItem("Keep my profiles applied", null, (_, _) => ToggleApplying())
+            { Checked = _settings.ApplyProfiles };
 
         var menu = new ContextMenuStrip();
         menu.Items.Add(new ToolStripMenuItem("Settings…", null, (_, _) => ShowSettings()) { Font = new Font(menu.Font, FontStyle.Bold) });
         menu.Items.Add("Apply profiles now", null, (_, _) => RunApply(force: true, "manual"));
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(_startupItem);
-        menu.Items.Add(_enforceItem);
+        menu.Items.Add(_applyItem);
         menu.Items.Add("Show log file", null, (_, _) => ShowLog());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => RequestExit());
@@ -46,7 +46,7 @@ internal sealed class TrayApp : ApplicationContext
         menu.Opening += (_, _) =>
         {
             _startupItem.Checked = Startup.IsEnabled();
-            _enforceItem.Checked = _settings.EnforceOnExternalChange;
+            _applyItem.Checked = _settings.ApplyProfiles;
         };
 
         _tray = new NotifyIcon
@@ -66,9 +66,7 @@ internal sealed class TrayApp : ApplicationContext
             // An apply refreshes the settings window itself, so a refresh on its own is only for changes not restored.
             if (_pendingReason.Length > 0) RunApply(_pendingForce, _pendingReason);
             else if (_pendingRefresh) _settingsForm?.RefreshCurrent();
-            _pendingForce = false;
-            _pendingRefresh = false;
-            _pendingReason = "";
+            ClearPending();
         };
         _pauseEnd.Tick += (_, _) =>
         {
@@ -81,7 +79,8 @@ internal sealed class TrayApp : ApplicationContext
         _watcher = new ChangeWatcher();
         _watcher.Changed += OnChanged;
 
-        Log.Write("Started.");
+        Log.Write(_settings.ApplyProfiles ? "Started." : "Started. Applying profiles is turned off.");
+        UpdateTrayText();
         if (_settings.IsNew)
         {
             // First run: show the monitors we found. Save once so this doesn't come back at every start,
@@ -95,27 +94,22 @@ internal sealed class TrayApp : ApplicationContext
 
     private void OnChanged(ChangeSource source)
     {
-        if (source == ChangeSource.Registry)
-        {
-            if (!_settings.EnforceOnExternalChange || DateTime.Now < _enforcementPausedUntil)
-            {
-                // Not restoring, but an open settings window should still show the change. Don't restart a
-                // running countdown: another app writing nonstop would keep putting off an apply already waiting.
-                if (_settingsForm is null) return;
-                _pendingRefresh = true;
-                if (!_debounce.Enabled) _debounce.Start();
-                return;
-            }
-        }
-        else
-        {
-            // A cable was plugged or pulled: the next enumeration re-reads serials from WMI once.
-            if (source == ChangeSource.Device) MonitorSerials.Invalidate();
+        // A cable was plugged or pulled: the next enumeration re-reads serials from WMI once.
+        if (source == ChangeSource.Device) MonitorSerials.Invalidate();
 
-            // A real display change: re-apply even if the registry already says the right thing,
-            // so the newly (re)connected monitor gets its calibration loaded.
-            _pendingForce = true;
+        if (!_settings.ApplyProfiles || (source == ChangeSource.Registry && DateTime.Now < _enforcementPausedUntil))
+        {
+            // Not applying, but an open settings window should still show the change. Don't restart a
+            // running countdown: another app writing nonstop would keep putting off an apply already waiting.
+            if (_settingsForm is null) return;
+            _pendingRefresh = true;
+            if (!_debounce.Enabled) _debounce.Start();
+            return;
         }
+
+        // A real display change: re-apply even if the registry already says the right thing,
+        // so the newly (re)connected monitor gets its calibration loaded.
+        if (source != ChangeSource.Registry) _pendingForce = true;
 
         if (!_pendingReason.Contains(source.ToString()))
             _pendingReason = _pendingReason.Length == 0 ? source.ToString() : $"{_pendingReason}+{source}";
@@ -126,13 +120,21 @@ internal sealed class TrayApp : ApplicationContext
 
     private void UpdateTrayText()
     {
-        if (_lastApplied == default) return;
-        var text = $"Color Profile Keeper\nLast check {SettingsWindow.FormatWhen(_lastApplied)} ({_lastReason})";
+        var text = "Color Profile Keeper";
+        if (!_settings.ApplyProfiles) text += "\nProfiles aren't being applied";
+        else if (_lastApplied != default) text += $"\nLast check {SettingsWindow.FormatWhen(_lastApplied)} ({_lastReason})";
         _tray.Text = text.Length > 127 ? text[..127] : text; // NotifyIcon throws above 127 characters
     }
 
     private void RunApply(bool force, string reason)
     {
+        // Only Apply now still applies while it's turned off.
+        if (!_settings.ApplyProfiles && reason != "manual")
+        {
+            _settingsForm?.RefreshCurrent();
+            return;
+        }
+
         int changed;
         var report = new ApplyReport();
         try { changed = ProfileApplier.Apply(_settings, force, reason, report); }
@@ -151,8 +153,8 @@ internal sealed class TrayApp : ApplicationContext
 
     /// <summary>
     /// Tells the user, if they turned notifications on, that profiles were put back or paused for ACM.
-    /// Restores are only reported for automatic checks: after a change in the settings window or Apply now,
-    /// the user already knows profiles were set. A pause is always news, since ACM is switched in Windows.
+    /// Restores are only reported for automatic checks: after a change in the settings window, Apply now or
+    /// turning applying on, the user already knows profiles were set. A pause is always news, since ACM is switched in Windows.
     /// </summary>
     private void Notify(ApplyReport report, string reason, bool includeRestored)
     {
@@ -163,7 +165,7 @@ internal sealed class TrayApp : ApplicationContext
                 $"{string.Join(", ", report.Paused)}: Auto color management (ACM) is on, so Windows uses the monitor's own color data. " +
                 "Your profiles come back when ACM is turned off.");
 
-        if (includeRestored && report.Restored.Count > 0 && reason is not ("settings saved" or "manual"))
+        if (includeRestored && report.Restored.Count > 0 && reason is not ("settings saved" or "manual" or "turned on"))
         {
             // reason can combine sources, e.g. "Resume+Display"; waking up explains the rest.
             string why = reason == "startup" ? "at startup"
@@ -222,7 +224,7 @@ internal sealed class TrayApp : ApplicationContext
         _settingsForm = new SettingsWindow(_settings);
         _settingsForm.Saved += () => RunApply(force: true, "settings saved");
         _settingsForm.ApplyRequested += () => RunApply(force: true, "manual");
-        _settingsForm.EnforceTurnedOn += OnEnforceTurnedOn;
+        _settingsForm.ApplyingChanged += OnApplyingChanged;
         if (_lastApplied != default) _settingsForm.ShowLastApplied(_lastApplied, _lastReason);
         _settingsForm.Closed += (_, _) => _settingsForm = null;
         // A WPF window on a WinForms message loop needs this for keyboard input (Tab, typing, accelerators).
@@ -230,35 +232,55 @@ internal sealed class TrayApp : ApplicationContext
         _settingsForm.Show();
     }
 
-    private void ToggleEnforce()
+    private void ToggleApplying()
     {
-        bool wanted = !_settings.EnforceOnExternalChange;
-        _settings.EnforceOnExternalChange = wanted;
+        bool wanted = !_settings.ApplyProfiles;
+        _settings.ApplyProfiles = wanted;
         try
         {
             _settings.Save();
         }
         catch (Exception ex)
         {
-            _settings.EnforceOnExternalChange = !wanted;
+            _settings.ApplyProfiles = !wanted;
             Log.Write($"Could not save settings: {ex.Message}");
             _tray.ShowBalloonTip(5000, "Color Profile Keeper", $"Could not save the setting: {ex.Message}", ToolTipIcon.Error);
         }
-        _enforceItem.Checked = _settings.EnforceOnExternalChange;
         _settingsForm?.RefreshOptions();
-        if (wanted && _settings.EnforceOnExternalChange) OnEnforceTurnedOn();
+        if (_settings.ApplyProfiles == wanted) OnApplyingChanged();
     }
 
     /// <summary>
-    /// Changes made while restoring was off raised no event that will come again, so check now. Turning it on
-    /// is also a clear request to restore, so it ends any pause from another app fighting back.
+    /// Turning it on applies everything now, since changes made while it was off raise no new event. It also ends
+    /// any pause from another app fighting back. Turning it off drops an apply that was about to run.
     /// </summary>
-    private void OnEnforceTurnedOn()
+    private void OnApplyingChanged()
     {
+        _applyItem.Checked = _settings.ApplyProfiles;
         _enforcementPausedUntil = default;
         _pauseEnd.Stop();
         _recentEnforcements.Clear();
-        OnChanged(ChangeSource.Registry);
+        ClearPending();
+
+        if (_settings.ApplyProfiles)
+        {
+            Log.Write("Applying profiles turned on.");
+            RunApply(force: true, "turned on");
+            return;
+        }
+        Log.Write("Applying profiles turned off.");
+        try { ProfileApplier.HandBackAll("turned off"); }
+        catch (Exception ex) { Log.Write($"Could not put back profiles paused for ACM: {ex}"); }
+        UpdateTrayText();
+        _settingsForm?.RefreshCurrent();
+    }
+
+    private void ClearPending()
+    {
+        _debounce.Stop();
+        _pendingForce = false;
+        _pendingRefresh = false;
+        _pendingReason = "";
     }
 
     private void ToggleStartup()

@@ -59,6 +59,10 @@ static class Program
             var window = MakeWindow();
             // The app's window gets its icon from ColorProfileKeeper.exe. This tool runs as its own exe, which has none.
             window.Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri(Path.GetFullPath("src/app.ico")));
+            // The window centers itself on the display with the mouse pointer. Keep it on the main display instead, whose
+            // top left corner is 0,0: on another one Windows can stretch the window, and Capture still sees 100% scaling.
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Left = window.Top = 100;
             window.Topmost = true; // nothing else may cover it during the screen copy
             window.Show();
             Wait(TimeSpan.FromMilliseconds(1500)); // the backdrop and theme settle after the first frame
@@ -89,7 +93,7 @@ static class Program
         rows.Add(Row("Living room TV", "TVC 6501", "TV65 SDR.icm", null, installed,
             connected: false, hdr: true, "Not connected", "Profiles apply when this monitor is connected.", expanded: false));
 
-        foreach (var (name, on) in new[] { ("StartupSwitch", true), ("EnforceSwitch", true), ("NotifySwitch", false) })
+        foreach (var (name, on) in new[] { ("StartupSwitch", true), ("ApplySwitch", true), ("NotifySwitch", false) })
             ((WpfCheckBox)window.FindName(name)).IsChecked = on;
         Call(window, "ShowLastApplied", DateTime.Today.AddHours(9).AddMinutes(41), "manual");
         return window;

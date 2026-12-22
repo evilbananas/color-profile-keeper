@@ -66,10 +66,16 @@ internal sealed class MonitorRow : INotifyPropertyChanged
     }
 
     /// <summary>
-    /// Nothing is being applied to this monitor right now (switched off, paused by ACM, skipped for system-wide
+    /// The app-wide "Keep my profiles applied" switch. The window sets it before <see cref="Attach"/>, which
+    /// updates everything that depends on it.
+    /// </summary>
+    public bool Applying { get; set; } = true;
+
+    /// <summary>
+    /// Nothing is being applied to this monitor right now (applying turned off, switched off, paused by ACM, skipped for system-wide
     /// profiles, turned off in Windows, or not connected), so the card's icon is dimmed.
     /// </summary>
-    public bool IsDimmed => !_enabled || IsPaused || _isSkipped || Live is not { Active: true };
+    public bool IsDimmed => !Applying || !_enabled || IsPaused || _isSkipped || Live is not { Active: true };
 
     /// <summary>List order: 0 active, 1 connected but display off in Windows, 2 switched off, paused or not connected.</summary>
     public int SortGroup => Live switch
@@ -142,7 +148,7 @@ internal sealed class MonitorRow : INotifyPropertyChanged
     {
         Live = m;
         // ACM only pauses a monitor the app is managing; a switched-off one isn't touched either way.
-        IsPaused = _enabled && m is { Active: true, AcmOn: true };
+        IsPaused = Applying && _enabled && m is { Active: true, AcmOn: true };
         _isSkipped = _enabled && m is { Active: true, AcmOn: false } && !Displays.UsesUserScope(m);
         Changed(nameof(IsDimmed));
         Changed(nameof(CanIdentify));
@@ -167,7 +173,7 @@ internal sealed class MonitorRow : INotifyPropertyChanged
             null => "Not connected",
             { Active: false } => "Turned off in Windows display settings",
             // ACM only pauses a monitor the app is managing; a switched-off one just shows its mode.
-            { AcmOn: true } when _enabled => $"{where} · Paused while ACM is on",
+            { AcmOn: true } when IsPaused => $"{where} · Paused while ACM is on",
             _ => $"{where} · {m.ColorModeText}",
         };
 
@@ -179,9 +185,10 @@ internal sealed class MonitorRow : INotifyPropertyChanged
         {
             _ when !_enabled => ("Off. Its profiles are kept but not applied.", "Info", null),
             _ when missing is not null => ($"{missing} isn't in the color folder, so it can't be applied. Pick it again to install it.", "Warning", "Missing profile"),
+            _ when !Applying && m is not { Active: true } => ("Its profiles are saved but not being applied.", "Info", null),
             _ when m is null => ("Profiles apply when this monitor is connected.", "Info", null),
             _ when !m.Active => ("Profiles apply when this monitor is turned on in Windows display settings.", "Info", null),
-            _ when m.AcmOn => ("Paused while Auto color management (ACM) is on, so Windows uses the monitor's own color data.", "Info", null),
+            _ when IsPaused => ("Paused while Auto color management (ACM) is on, so Windows uses the monitor's own color data.", "Info", null),
             _ when _isSkipped =>("Skipped: this monitor uses system-wide profiles. Turn on \"Use my settings for this device\" for it in Color Management.", "Warning", "Skipped"),
             _ => Compare(m),
         };
@@ -201,6 +208,9 @@ internal sealed class MonitorRow : INotifyPropertyChanged
             string? hdrNow = Displays.GetDefaultProfile(m, ProfileKind.Hdr);
             if (!string.Equals(hdrNow, _hdr, StringComparison.OrdinalIgnoreCase)) differences.Add($"{hdrNow ?? "no profile"} for HDR");
         }
+        // Expected while applying is off, so it's no warning.
+        if (differences.Count > 0 && !Applying)
+            return ($"Not applied. Windows is using {string.Join(" and ", differences)}.", "Info", null);
         if (differences.Count > 0)
             return ($"Windows is using {string.Join(" and ", differences)}.", "Warning", "Doesn't match");
         return (m.HdrSupported ? "Windows is using these profiles." : "Windows is using this profile.", "Ok", null);

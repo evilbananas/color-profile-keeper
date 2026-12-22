@@ -22,14 +22,14 @@ internal partial class SettingsWindow : Window
     private IReadOnlyList<string> _installed = [];
     private (MonitorRow Row, int Index)? _removed;
 
-    /// <summary>A change was saved; the tray applies it and then calls <see cref="RefreshCurrent"/>.</summary>
+    /// <summary>A change was saved; the tray applies it, unless applying is off, and then calls <see cref="RefreshCurrent"/>.</summary>
     public event Action? Saved;
 
     /// <summary>Apply now was clicked.</summary>
     public event Action? ApplyRequested;
 
-    /// <summary>Restoring was switched on; the tray checks for changes made while it was off.</summary>
-    public event Action? EnforceTurnedOn;
+    /// <summary>"Keep my profiles applied" was switched; the tray applies everything or stops.</summary>
+    public event Action? ApplyingChanged;
 
     /// <summary>
     /// The tray runs a WinForms message loop, which also pumps WPF windows. WPF still needs an Application
@@ -120,7 +120,9 @@ internal partial class SettingsWindow : Window
     public void RefreshOptions()
     {
         StartupSwitch.IsChecked = Startup.IsEnabled();
-        EnforceSwitch.IsChecked = _settings.EnforceOnExternalChange;
+        ApplySwitch.IsChecked = _settings.ApplyProfiles;
+        OffBar.Visibility = _settings.ApplyProfiles ? Visibility.Collapsed : Visibility.Visible;
+        SaveHint.Text = _settings.ApplyProfiles ? "Changes save and apply as you make them" : "Changes save as you make them";
         NotifySwitch.IsChecked = _settings.NotifyOnRestore;
     }
 
@@ -129,6 +131,7 @@ internal partial class SettingsWindow : Window
         var matches = MatchRows(Displays.Enumerate());
         foreach (var row in _rows)
         {
+            row.Applying = _settings.ApplyProfiles;
             row.Attach(matches.GetValueOrDefault(row));
             if (row.Live is { } m) { row.Name = m.Label; row.Identity = m.IdentityText; }
         }
@@ -525,10 +528,14 @@ internal partial class SettingsWindow : Window
         StartupSwitch.IsChecked = Startup.IsEnabled();
     }
 
-    private void Enforce_Click(object sender, RoutedEventArgs e)
+    private void Apply_Click(object sender, RoutedEventArgs e) => SetApplying(ApplySwitch.IsChecked == true);
+
+    private void TurnOn_Click(object sender, RoutedEventArgs e) => SetApplying(true);
+
+    private void SetApplying(bool wanted)
     {
-        bool wanted = EnforceSwitch.IsChecked == true;
-        _settings.EnforceOnExternalChange = wanted;
+        bool before = _settings.ApplyProfiles;
+        _settings.ApplyProfiles = wanted;
         try
         {
             _settings.Save();
@@ -536,12 +543,12 @@ internal partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
-            _settings.EnforceOnExternalChange = !wanted;
+            _settings.ApplyProfiles = before;
             Log.Write($"Could not save settings: {ex.Message}");
             ShowError($"Couldn't save: {ex.Message}");
         }
-        EnforceSwitch.IsChecked = _settings.EnforceOnExternalChange;
-        if (wanted && _settings.EnforceOnExternalChange) EnforceTurnedOn?.Invoke();
+        RefreshOptions();
+        if (_settings.ApplyProfiles != before) ApplyingChanged?.Invoke();
     }
 
     private void Notify_Click(object sender, RoutedEventArgs e)
@@ -573,7 +580,7 @@ internal partial class SettingsWindow : Window
     // ---------- Save ----------
 
     /// <summary>
-    /// Saves every monitor and applies them. Called after every change, so there is never anything unsaved.
+    /// Saves every monitor and applies them, unless applying is off. Called after every change, so there is never anything unsaved.
     /// The window is the source of truth: if a save fails, the next successful one writes everything shown.
     /// </summary>
     private void Commit()
