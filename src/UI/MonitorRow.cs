@@ -83,7 +83,7 @@ internal sealed class MonitorRow : INotifyPropertyChanged
         _ when !_enabled => 2,
         null => 2,
         { Active: false } => 1,
-        { AcmOn: true } => 2,
+        _ when IsPaused => 2,
         _ => 0,
     };
 
