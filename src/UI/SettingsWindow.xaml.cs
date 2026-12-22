@@ -90,8 +90,30 @@ internal partial class SettingsWindow : Window
     /// <summary>The time of the tray's last apply, shown in the General section.</summary>
     public void ShowLastApplied(DateTime when, string reason)
     {
-        LastAppliedText.Text = $"Last applied {when:HH:mm}";
-        LastAppliedText.ToolTip = $"{when:HH:mm:ss} ({reason})";
+        _lastApplied = (when, reason);
+        LastAppliedText.Text = $"Last applied {FormatWhen(when)}";
+        LastAppliedText.ToolTip = $"{when:g} ({reason})";
+    }
+
+    private (DateTime When, string Reason)? _lastApplied;
+
+    /// <summary>A time of day for today, otherwise with the day so an older apply isn't mistaken for today's.</summary>
+    internal static string FormatWhen(DateTime when)
+    {
+        var days = (DateTime.Today - when.Date).Days;
+        return days switch
+        {
+            0 => $"{when:HH:mm}",
+            1 => $"yesterday {when:HH:mm}",
+            _ => $"{when:d} {when:HH:mm}",
+        };
+    }
+
+    // The text is relative to today, so redo it when the window comes back after midnight.
+    protected override void OnActivated(EventArgs e)
+    {
+        base.OnActivated(e);
+        if (_lastApplied is { } last) ShowLastApplied(last.When, last.Reason);
     }
 
     /// <summary>Reads the General switches from their sources; the tray menu can change them too.</summary>

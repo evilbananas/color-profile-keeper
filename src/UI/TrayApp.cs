@@ -57,6 +57,8 @@ internal sealed class TrayApp : ApplicationContext
             Visible = true,
         };
         _tray.DoubleClick += (_, _) => ShowSettings();
+        // Hovering comes before the tooltip, so this keeps "yesterday" correct after midnight.
+        _tray.MouseMove += (_, _) => UpdateTrayText();
 
         _debounce.Tick += (_, _) =>
         {
@@ -122,6 +124,13 @@ internal sealed class TrayApp : ApplicationContext
         _debounce.Start();
     }
 
+    private void UpdateTrayText()
+    {
+        if (_lastApplied == default) return;
+        var text = $"Color Profile Keeper\nLast check {SettingsWindow.FormatWhen(_lastApplied)} ({_lastReason})";
+        _tray.Text = text.Length > 127 ? text[..127] : text; // NotifyIcon throws above 127 characters
+    }
+
     private void RunApply(bool force, string reason)
     {
         int changed;
@@ -135,7 +144,7 @@ internal sealed class TrayApp : ApplicationContext
 
         _lastApplied = DateTime.Now;
         _lastReason = reason;
-        _tray.Text = $"Color Profile Keeper\nLast check {_lastApplied:HH:mm} ({reason})";
+        UpdateTrayText();
         _settingsForm?.ShowLastApplied(_lastApplied, reason);
         _settingsForm?.RefreshCurrent();
     }
