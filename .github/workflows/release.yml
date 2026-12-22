@@ -55,6 +55,9 @@ jobs:
           WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
         run: |
           if (-not $env:WINGET_TOKEN) { "::warning::WINGET_TOKEN isn't set, so this version wasn't submitted to winget"; exit 0 }
+          # komac can only update a package winget already has. Until the first PR (microsoft/winget-pkgs#498491) is merged, skip.
+          gh api repos/microsoft/winget-pkgs/contents/manifests/e/evilbananas/ColorProfileKeeper --silent
+          if ($LASTEXITCODE -ne 0) { "::warning::Couldn't find the package in winget, so this version wasn't submitted. Re-run this job once it's there."; exit 0 }
           # [0-9] skips the komac-setup-... installer, which matches the same pattern otherwise.
           gh release download --repo russellbanks/Komac --pattern 'komac-[0-9]*-x86_64-pc-windows-msvc.exe' --output komac.exe
           $version = $env:GITHUB_REF_NAME.TrimStart('v')
