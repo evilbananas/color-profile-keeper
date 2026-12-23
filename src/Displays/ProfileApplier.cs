@@ -193,7 +193,7 @@ internal static class ProfileApplier
                 sb.AppendLine($"  hdr now:   {Displays.GetDefaultProfile(m, ProfileKind.Hdr) ?? "(none)"}");
             }
             sb.AppendLine(matches.TryGetValue(m, out var match)
-                ? $"  config:    sdr={match.Config.SdrProfile ?? "-"} hdr={match.Config.HdrProfile ?? "-"}{(match.Config.Enabled ? "" : " (disabled)")}{(match.Id == m.Id ? "" : $" (matched by port fallback, saved as {match.Id})")}"
+                ? $"  config:    sdr={match.Config.SdrProfile ?? "-"} hdr={match.Config.HdrProfile ?? "-"}{(match.Config.Enabled ? "" : " (disabled)")}{(match.Id == m.Id ? "" : $" (matched by fallback, saved as {match.Id})")}"
                 : "  config:    (not configured)");
         }
         sb.AppendLine($"{Displays.InstalledProfiles().Count} profiles installed in {Displays.ColorDirectory}");

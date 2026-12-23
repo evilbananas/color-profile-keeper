@@ -155,9 +155,10 @@ internal sealed class MonitorRow : INotifyPropertyChanged
         Changed(nameof(ShowHdr));
         if (m is not null)
         {
-            // Keep the saved key even when this matched by the port fallback. That match only happens when the
-            // driver serial couldn't be read; re-keying would save the degraded id, and once the serial reads
-            // again neither the exact match nor the fallback would find this row.
+            // Keep the saved key even when this matched by a fallback. The port fallback is for when the driver
+            // serial couldn't be read; re-keying would save the degraded id, and once the serial reads again
+            // neither the exact match nor the fallback would find this row. A monitor matched by model alone
+            // keeps matching that way under its old key.
             Model = m.Model ?? Model;
             LastDevicePath = m.DevicePath;
         }

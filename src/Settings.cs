@@ -110,6 +110,9 @@ internal sealed class AppSettings
 ///  2. Then same make and model on the same device path, but only for a monitor whose serial did not come
 ///     from the monitor driver. That covers a one-off driver lookup failure, where the identity changes,
 ///     without letting a second unit of the same model inherit another unit's calibration.
+///  3. Then model alone, for a monitor without a serial that moved to another port or graphics card. Only when it is
+///     the one saved and the one connected monitor of that model. A replacement of the same model looks identical,
+///     so it gets the old one's profiles.
 /// </summary>
 internal static class MonitorMatcher
 {
@@ -131,6 +134,16 @@ internal static class MonitorMatcher
             var m = live.FirstOrDefault(x => !taken.Contains(x) && !x.SerialFromDriver
                 && Same(x.Model, mdl) && Same(x.DevicePath, lastDevicePath(e)));
             if (m is not null) { result[e] = m; taken.Add(m); }
+        }
+
+        foreach (var e in entries)
+        {
+            // An id without a serial is the model, then "@" and the port; see Displays.AssignIds.
+            if (result.ContainsKey(e) || model(e) is not { } mdl
+                || !id(e).StartsWith(mdl + "@", StringComparison.OrdinalIgnoreCase)
+                || entries.Count(x => Same(model(x), mdl)) != 1) continue;
+            var sameModel = live.Where(x => Same(x.Model, mdl)).ToList();
+            if (sameModel is [{ Edid.HasSerial: false } m] && !taken.Contains(m)) { result[e] = m; taken.Add(m); }
         }
         return result;
     }

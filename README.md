@@ -28,7 +28,7 @@ Run `ColorProfileKeeper-Setup-<version>.exe`. It installs the .NET Desktop Runti
 
 Windows saves a monitor's color profiles under the port and graphics card it's connected to, not the monitor itself. Connect it through a different port, dock or GPU and Windows treats it as a new monitor with no profiles. Swap the cables of two identical monitors and each gets the other's profiles.
 
-Color Profile Keeper remembers profiles by what the monitor reports about itself in its EDID: manufacturer, model and serial number. Each monitor gets its own profiles whichever port it's on. Two identical monitors that don't report a serial number are told apart by port.
+Color Profile Keeper remembers profiles by what the monitor reports about itself in its EDID: manufacturer, model and serial number. Each monitor gets its own profiles whichever port it's on. Some monitors and many TVs don't report a serial number. Those are recognized by model, and two of the same model are told apart by port.
 
 ## License
 
