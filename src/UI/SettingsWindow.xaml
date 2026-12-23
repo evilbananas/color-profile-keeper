@@ -237,7 +237,7 @@
                                         </Border>
                                         <CheckBox Grid.Column="3" Style="{StaticResource Switch}" IsChecked="{Binding Enabled, Mode=TwoWay}"
                                                   Click="Enabled_Click" AutomationProperties.Name="{Binding Name, StringFormat=Manage {0}}"
-                                                  ToolTip="Off: the app leaves this monitor alone. Its profiles stay saved." />
+                                                  ToolTip="Keep this monitor's profiles applied" />
                                         <Button Grid.Column="4" Style="{StaticResource IconButton}" Margin="12,0,-8,0" Click="Expand_Click"
                                                 AutomationProperties.Name="Show or hide profiles">
                                             <Button.Content>
@@ -326,7 +326,7 @@
                                                         Click="Identify_Click" IsEnabled="{Binding CanIdentify}"
                                                         ToolTip="Show this monitor's name on its screen" />
                                                 <Button Grid.Column="2" Content="Remove" VerticalAlignment="Center" Click="Remove_Click"
-                                                        ToolTip="Stop managing this monitor and forget its profiles. Its current profiles stay as they are." />
+                                                        ToolTip="Forget this monitor. Windows keeps its current profiles." />
                                             </Grid>
                                         </Border>
                                     </StackPanel>

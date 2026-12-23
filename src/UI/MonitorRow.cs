@@ -183,13 +183,13 @@ internal sealed class MonitorRow : INotifyPropertyChanged
 
         (Detail, DetailKind, Badge) = 0 switch
         {
-            _ when !_enabled => ("Off. Its profiles are kept but not applied.", "Info", null),
-            _ when missing is not null => ($"{missing} isn't in the color folder, so it can't be applied. Pick it again to install it.", "Warning", "Missing profile"),
-            _ when !Applying && m is not { Active: true } => ("Its profiles are saved but not being applied.", "Info", null),
-            _ when m is null => ("Profiles apply when this monitor is connected.", "Info", null),
-            _ when !m.Active => ("Profiles apply when this monitor is turned on in Windows display settings.", "Info", null),
-            _ when IsPaused => ("Paused while Auto color management (ACM) is on, so Windows uses the monitor's own color data.", "Info", null),
-            _ when _isSkipped =>("Skipped: this monitor uses system-wide profiles. Turn on \"Use my settings for this device\" for it in Color Management.", "Warning", "Skipped"),
+            _ when !_enabled => ("Profiles are kept but not applied.", "Info", null),
+            _ when missing is not null => ($"{missing} isn't in the color folder. Pick it again to install it.", "Warning", "Missing profile"),
+            _ when !Applying && m is not { Active: true } => ("Profiles are kept but not applied.", "Info", null),
+            _ when m is null => ("Profiles apply when connected.", "Info", null),
+            _ when !m.Active => ("Profiles apply when turned on.", "Info", null),
+            _ when IsPaused => ("Windows is using the monitor's own color data.", "Info", null),
+            _ when _isSkipped => ("Uses system-wide profiles. Turn on \"Use my settings for this device\" in Color Management.", "Warning", "Skipped"),
             _ => Compare(m),
         };
     }

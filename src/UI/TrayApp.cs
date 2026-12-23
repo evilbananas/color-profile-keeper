@@ -162,8 +162,8 @@ internal sealed class TrayApp : ApplicationContext
 
         if (report.Paused.Count > 0)
             ShowNotification("Color profiles paused",
-                $"{string.Join(", ", report.Paused)}: Auto color management (ACM) is on, so Windows uses the monitor's own color data. " +
-                "Your profiles come back when ACM is turned off.");
+                $"{string.Join(", ", report.Paused)}: Auto color management (ACM) is on. " +
+                "Your profiles come back when it's turned off.");
 
         if (includeRestored && report.Restored.Count > 0 && reason is not ("settings saved" or "manual" or "turned on"))
         {

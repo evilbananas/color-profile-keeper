@@ -91,7 +91,7 @@ static class Program
         rows.Add(Row("IPS27U", "XYZ 2704, 9F8E7D6C", "IPS27U D65.icm", null, installed,
             connected: true, hdr: false, "Display 2 · SDR", "Windows is using this profile.", expanded: false));
         rows.Add(Row("Living room TV", "TVC 6501", "TV65 SDR.icm", null, installed,
-            connected: false, hdr: true, "Not connected", "Profiles apply when this monitor is connected.", expanded: false));
+            connected: false, hdr: true, "Not connected", "Profiles apply when connected.", expanded: false));
 
         foreach (var (name, on) in new[] { ("StartupSwitch", true), ("ApplySwitch", true), ("NotifySwitch", false) })
             ((WpfCheckBox)window.FindName(name)).IsChecked = on;
