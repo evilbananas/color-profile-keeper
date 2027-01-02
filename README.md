@@ -22,7 +22,21 @@ While Auto color management (ACM) is on for a monitor, its profiles are paused.
 
 ## Install
 
-Run `ColorProfileKeeper-Setup-<version>.exe`. It installs the .NET Desktop Runtime if needed.
+### Manual
+
+Download `ColorProfileKeeper-Setup-<version>.exe` from the [latest release](https://github.com/evilbananas/color-profile-keeper/releases/latest).
+
+### Winget
+
+Open a **Terminal** or **PowerShell** and run the below command:
+
+   ```
+   winget install evilbananas.ColorProfileKeeper
+   ```
+
+### Settings file
+
+Settings are kept in `%APPDATA%\ColorProfileKeeper\settings.json`, next to the log.
 
 ## Why
 
